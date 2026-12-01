@@ -59,12 +59,7 @@
 		<version.maven-dependency-plugin>3.9.0</version.maven-dependency-plugin>
 		<version.maven-dependency-analyzer>1.16.0</version.maven-dependency-analyzer>
 		<version.versions-maven-plugin>2.21.0</version.versions-maven-plugin>
-		<!--the checkstyle API the plugin's custom checks (de.invesdwin.checkstyle.*, e.g.
-		    StackOverflowErrorIgnoringRegexpCheck) can be instantiated against. Measured 2026-12-01: with 13.1.0 the
-		    ruleset dies with "cannot initialize module TreeWalker - cannot initialize module
-		    de.invesdwin.checkstyle.StackOverflowErrorIgnoringRegexpCheck"; with 9.3 the same command completes
-		    (mvn -o -N checkstyle:check on invesdwin-context -> BUILD SUCCESS, 0 violations).-->
-		<version.checkstyle>9.3</version.checkstyle>
+		<version.checkstyle>13.1.0</version.checkstyle>
 		<version.maven-replacer-plugin>1.5.3</version.maven-replacer-plugin>
 		<version.keytool-maven-plugin>2.0.2</version.keytool-maven-plugin>
 		<version.jsonschema2pojo-maven-plugin>1.2.2</version.jsonschema2pojo-maven-plugin>
