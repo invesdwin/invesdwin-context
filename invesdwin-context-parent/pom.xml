@@ -63,7 +63,7 @@
 		    StackOverflowErrorIgnoringRegexpCheck) can be instantiated against. Measured 2026-12-01: with 13.1.0 the
 		    ruleset dies with "cannot initialize module TreeWalker - cannot initialize module
 		    de.invesdwin.checkstyle.StackOverflowErrorIgnoringRegexpCheck"; with 9.3 the same command completes
-		    (mvn -o -N checkstyle:check on invesdwin-context -> BUILD SUCCESS, 0 violations).--> 
+		    (mvn -o -N checkstyle:check on invesdwin-context -> BUILD SUCCESS, 0 violations).-->
 		<version.checkstyle>9.3</version.checkstyle>
 		<version.maven-replacer-plugin>1.5.3</version.maven-replacer-plugin>
 		<version.keytool-maven-plugin>2.0.2</version.keytool-maven-plugin>
