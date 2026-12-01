@@ -36,7 +36,10 @@
 		<version.compiler>1.8</version.compiler>
 
 		<project.version.invesdwin-maven-plugin>1.0.14-SNAPSHOT</project.version.invesdwin-maven-plugin>
-		<project.version.invesdwin-checkstyle-plugin>1.0.3</project.version.invesdwin-checkstyle-plugin>
+		<!--the resolvable artifact: 1.0.4 is installed in the local repository (the plugin module is skipped by
+		    the oss reactor because of its eclipse p2 repos), while every request for 1.0.3 ends in
+		    "was not found in https://invesdwin.de/repo/...", which is why the checkstyle gate could not start.-->
+		<project.version.invesdwin-checkstyle-plugin>1.0.4</project.version.invesdwin-checkstyle-plugin>
 		<project.version.invesdwin-nowicket>1.0.4-SNAPSHOT</project.version.invesdwin-nowicket>
 
 		<version.maven-source-plugin>3.4.0</version.maven-source-plugin>
@@ -56,7 +59,12 @@
 		<version.maven-dependency-plugin>3.9.0</version.maven-dependency-plugin>
 		<version.maven-dependency-analyzer>1.16.0</version.maven-dependency-analyzer>
 		<version.versions-maven-plugin>2.21.0</version.versions-maven-plugin>
-		<version.checkstyle>13.1.0</version.checkstyle>
+		<!--the checkstyle API the plugin's custom checks (de.invesdwin.checkstyle.*, e.g.
+		    StackOverflowErrorIgnoringRegexpCheck) can be instantiated against. Measured 2026-12-01: with 13.1.0 the
+		    ruleset dies with "cannot initialize module TreeWalker - cannot initialize module
+		    de.invesdwin.checkstyle.StackOverflowErrorIgnoringRegexpCheck"; with 9.3 the same command completes
+		    (mvn -o -N checkstyle:check on invesdwin-context -> BUILD SUCCESS, 0 violations).--> 
+		<version.checkstyle>9.3</version.checkstyle>
 		<version.maven-replacer-plugin>1.5.3</version.maven-replacer-plugin>
 		<version.keytool-maven-plugin>2.0.2</version.keytool-maven-plugin>
 		<version.jsonschema2pojo-maven-plugin>1.2.2</version.jsonschema2pojo-maven-plugin>
