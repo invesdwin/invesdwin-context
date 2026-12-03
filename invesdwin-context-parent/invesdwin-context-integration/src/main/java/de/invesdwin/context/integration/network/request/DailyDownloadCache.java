@@ -14,6 +14,8 @@ import javax.annotation.concurrent.NotThreadSafe;
 
 import de.invesdwin.context.ContextProperties;
 import de.invesdwin.context.integration.compression.lz4.LZ4Streams;
+import de.invesdwin.context.log.Log;
+import de.invesdwin.util.error.Throwables;
 import de.invesdwin.util.lang.Files;
 import de.invesdwin.util.streams.pool.APooledOutputStream;
 import de.invesdwin.util.time.date.FDate;
@@ -24,6 +26,7 @@ public class DailyDownloadCache {
 
     private static final File FOLDER = new File(ContextProperties.getHomeDataDirectory(),
             DailyDownloadCache.class.getSimpleName());
+    private static final Log LOG = new Log(DailyDownloadCache.class);
     private final DailyDownloadInterval updateInterval;
 
     public DailyDownloadCache() {
@@ -109,6 +112,49 @@ public class DailyDownloadCache {
     public static void delete(final String name) {
         final File file = newFile(name);
         Files.deleteQuietly(file);
+    }
+
+    /**
+     * Runs a download-and-index pass, and if it fails: drops the cache entry and gives the pass exactly one more
+     * chance, this time against a fresh request.
+     * <p>
+     * The case that needs it is a vendor that moves an artifact: the redirect body is cached as if it were the
+     * artifact, and the update interval then replays that body to every later run. Measured 2026-12-03 on the feed
+     * box - the symbols list answered a 214-byte HTML page, the page was written into
+     * {@code DailyDownloadCache/DtniqMarketSymbolsRequest.lz4}, and the service kept refusing every request with
+     * 'Not 8 columns, actually 1' even after the endpoint was fixed in code, because the monthly interval was not up
+     * and the poisoned entry was all it ever read. It took removing the cache file by hand to restore service.
+     * <p>
+     * The cost is bounded by design and stated here rather than left to the reader: at most one extra request per
+     * failing pass, never a loop - the second failure propagates exactly as it does today. A pass that fails after
+     * having accepted records is retried too, which for these helpers means re-indexing a table from scratch; that is
+     * what the callers' existing failure handling already does (they drop the entry and the table), so the retry adds
+     * the request, not a new state machine.
+     */
+    public void runWithFreshDownloadOnFailure(final String name, final IDownloadPass pass) {
+        try {
+            pass.run();
+        } catch (final Throwable first) {
+            //Throwable and not Exception, because the failure this exists to heal is a content assertion: the CSV
+            //readers here throw an opentest4j AssertionError ('Not 8 columns …'), so a catch of Exception alone
+            //leaves the poisoned entry exactly where it was - the first run of the new cell caught me doing that
+            LOG.warn("Cached download [%s] failed (%s) - dropping the entry and retrying"
+                    + " the pass once against a fresh request", name, first);
+            delete(name);
+            try {
+                pass.run();
+            } catch (final Throwable second) {
+                throw Throwables.propagate(second);
+            }
+        }
+    }
+
+    /**
+     * A download-and-index pass; throws when the cached bytes did not produce what the consumer asked for.
+     */
+    @FunctionalInterface
+    public interface IDownloadPass {
+        void run() throws Exception;
     }
 
     public boolean shouldUpdate(final FDate lastRequestTime, final FDate now) {
