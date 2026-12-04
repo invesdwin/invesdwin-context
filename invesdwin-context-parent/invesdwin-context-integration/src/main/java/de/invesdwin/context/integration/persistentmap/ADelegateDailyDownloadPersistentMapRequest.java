@@ -43,27 +43,9 @@ public abstract class ADelegateDailyDownloadPersistentMapRequest<K, V> implement
             synchronized (this) {
                 try {
                     if (shouldUpdate()) {
-                        beforeUpdate();
-                        final ICloseableIterator<V> reader = getIterator();
-                        final Instant start = new Instant();
-                        log.info("Starting indexing [%s] ...", getDownloadFileName());
-                        final LoopInterruptedCheck loopCheck = new LoopInterruptedCheck(Duration.ONE_SECOND);
-                        try {
-                            int count = 0;
-                            while (true) {
-                                final V value = reader.next();
-                                final K key = extractKey(value);
-                                map.put(key, value);
-                                count++;
-                                if (loopCheck.check()) {
-                                    printProgress("Indexing [" + getDownloadFileName() + "]", start, count);
-                                }
-                            }
-                        } catch (final NoSuchElementException e) {
-                            //end reached
-                        }
-                        afterUpdate();
-                        log.info("Finished indexing [%s] after: %s", getDownloadFileName(), start);
+                        //one retry against a fresh request when the cached bytes turn out not to be the artifact -
+                        //see DailyDownloadCache.runWithFreshDownloadOnFailure for the poisoned-entry case
+                        dailyDownloadCache.runWithFreshDownloadOnFailure(getDownloadFileName(), this::indexDownload);
                     }
                 } catch (final Throwable t) {
                     deleteDownloadedFile();
@@ -72,6 +54,34 @@ public abstract class ADelegateDailyDownloadPersistentMapRequest<K, V> implement
                 }
             }
         }
+    }
+
+    /**
+     * One full pass of the downloaded content into the map. Kept as it was inline before the retry was added, so the
+     * retry runs the same pass rather than a second version of it.
+     */
+    private void indexDownload() throws InterruptedException {
+        beforeUpdate();
+        final ICloseableIterator<V> reader = getIterator();
+        final Instant start = new Instant();
+        log.info("Starting indexing [%s] ...", getDownloadFileName());
+        final LoopInterruptedCheck loopCheck = new LoopInterruptedCheck(Duration.ONE_SECOND);
+        try {
+            int count = 0;
+            while (true) {
+                final V value = reader.next();
+                final K key = extractKey(value);
+                map.put(key, value);
+                count++;
+                if (loopCheck.check()) {
+                    printProgress("Indexing [" + getDownloadFileName() + "]", start, count);
+                }
+            }
+        } catch (final NoSuchElementException e) {
+            //end reached
+        }
+        afterUpdate();
+        log.info("Finished indexing [%s] after: %s", getDownloadFileName(), start);
     }
 
     protected void deleteDownloadedFile() {

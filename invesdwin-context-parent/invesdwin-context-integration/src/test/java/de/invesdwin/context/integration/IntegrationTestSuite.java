@@ -14,6 +14,7 @@ import de.invesdwin.context.integration.csv.writer.AsciiTableWriterTest;
 import de.invesdwin.context.integration.csv.writer.CsvTableWriterTest;
 import de.invesdwin.context.integration.csv.writer.HtmlTableWriterTest;
 import de.invesdwin.context.integration.network.request.DelegateDailyRefreshingRequestVerdictTest;
+import de.invesdwin.context.integration.network.request.DailyDownloadCacheCorruptedEntryTest;
 import de.invesdwin.context.integration.filechannel.nio.atomic.AtomicNioFileChannelTest;
 import de.invesdwin.context.integration.filechannel.nio.atomic.properties.AtomicFilesPropertiesNestedKeyTest;
 import de.invesdwin.context.integration.marshaller.MarshallersTest;
@@ -25,7 +26,7 @@ import de.invesdwin.context.integration.retry.hook.log.LoggingRetryHookTest;
 
 @Suite
 @SelectClasses({ CsvVerificationTest.class, CsvItemReaderBuilderTest.class, CommonsDecompressingInputStreamTest.class,
-        DelegateDailyRefreshingRequestVerdictTest.class,
+        DelegateDailyRefreshingRequestVerdictTest.class, DailyDownloadCacheCorruptedEntryTest.class,
         MarshallersTest.class, IntegrationTest.class, NetworkUtilTest.class, AsciiTableWriterTest.class,
         CsvTableWriterTest.class, HtmlTableWriterTest.class, AtomicNioFileChannelTest.class,
         RetryLaterPendingTest.class, ExponentialBackoffTest.class, RestartCausesTest.class,

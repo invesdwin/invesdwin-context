@@ -152,7 +152,10 @@ public final class ContextProperties {
     private static void initDebugStacktraces() {
         final SystemProperties systemProperties = new SystemProperties(Throwables.class);
         if (Booleans.isTrue(systemProperties.getBooleanOptional("DEBUG_STACK_TRACE_ENABLED"))) {
+            //CHECKSTYLE:OFF - this is the supported enabler for the switch: the operator turns it on with the
+            //Throwables.DEBUG_STACK_TRACE_ENABLED property, and no code site may call it directly.
             Throwables.setDebugStackTraceEnabled(true);
+            //CHECKSTYLE:ON
         }
     }
 
