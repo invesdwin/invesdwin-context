@@ -4,20 +4,36 @@ import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 
-import javax.annotation.concurrent.NotThreadSafe;
+import javax.annotation.concurrent.GuardedBy;
+import javax.annotation.concurrent.ThreadSafe;
 
 import de.invesdwin.util.error.FastNoSuchElementException;
 import de.invesdwin.util.math.Doubles;
 import de.invesdwin.util.time.date.FDate;
 import de.invesdwin.util.time.date.FDates;
 
-@NotThreadSafe
+/**
+ * Same snapshot-read contract as {@link AggregatingPointsCollection}: aggregation removes from {@code ohlcPoints}
+ * while a chart consumer iterates the same instance from another thread, so every read takes the structure under
+ * {@link #structureLock} and walks a copy afterwards. The house {@code LockedArrayListCloseableIterable} only holds
+ * its lock while an iterator is *created*, which still leaves a slow reader walking a mutated backing array.
+ */
+@ThreadSafe
 public class AggregatingOhlcPointsCollection<E extends IOhlcPoint> extends APointsCollection<E> {
 
     private final IOhlcPointFactory<E> factory;
     private final int maxSize;
+    @GuardedBy("structureLock")
     private final List<AggregatedOhlcPoint> ohlcPoints = new ArrayList<AggregatedOhlcPoint>();
+    @GuardedBy("structureLock")
     private AggregatedOhlcPoint inProgressOhlcPoint;
+    private final Object structureLock = new Object();
+    @GuardedBy("structureLock")
+    private long modCount;
+    @GuardedBy("structureLock")
+    private List<AggregatedOhlcPoint> ohlcPointsSnapshot = new ArrayList<AggregatedOhlcPoint>(0);
+    @GuardedBy("structureLock")
+    private long ohlcPointsSnapshotModCount = -1;
 
     /**
      * MaxSize will be rounded to an even number.
@@ -29,11 +45,13 @@ public class AggregatingOhlcPointsCollection<E extends IOhlcPoint> extends APoin
 
     @Override
     public int size() {
-        int size = ohlcPoints.size();
-        if (inProgressOhlcPoint != null) {
-            size++;
+        synchronized (structureLock) {
+            int size = ohlcPoints.size();
+            if (inProgressOhlcPoint != null) {
+                size++;
+            }
+            return size;
         }
-        return size;
     }
 
     public int getMaxSize() {
@@ -42,7 +60,9 @@ public class AggregatingOhlcPointsCollection<E extends IOhlcPoint> extends APoin
 
     @Override
     public boolean isEmpty() {
-        return ohlcPoints.isEmpty() && inProgressOhlcPoint == null;
+        synchronized (structureLock) {
+            return ohlcPoints.isEmpty() && inProgressOhlcPoint == null;
+        }
     }
 
     @Override
@@ -52,9 +72,15 @@ public class AggregatingOhlcPointsCollection<E extends IOhlcPoint> extends APoin
 
     @Override
     public Iterator<E> iterator() {
+        final List<AggregatedOhlcPoint> snapshot;
+        final AggregatedOhlcPoint inProgress;
+        synchronized (structureLock) {
+            snapshot = maybeRefreshOhlcPointsSnapshot();
+            inProgress = inProgressOhlcPoint;
+        }
         return new Iterator<E>() {
-            private final Iterator<AggregatedOhlcPoint> delegateOhlcPoints = ohlcPoints.iterator();
-            private AggregatedOhlcPoint delegateInProgressOhlcPoint = inProgressOhlcPoint;
+            private final Iterator<AggregatedOhlcPoint> delegateOhlcPoints = snapshot.iterator();
+            private AggregatedOhlcPoint delegateInProgressOhlcPoint = inProgress;
 
             @Override
             public boolean hasNext() {
@@ -82,14 +108,30 @@ public class AggregatingOhlcPointsCollection<E extends IOhlcPoint> extends APoin
         };
     }
 
+    @GuardedBy("structureLock")
+    private List<AggregatedOhlcPoint> maybeRefreshOhlcPointsSnapshot() {
+        if (ohlcPointsSnapshotModCount != modCount) {
+            ohlcPointsSnapshot = ohlcPoints.isEmpty() ? new ArrayList<AggregatedOhlcPoint>(0)
+                    : new ArrayList<AggregatedOhlcPoint>(ohlcPoints);
+            ohlcPointsSnapshotModCount = modCount;
+        }
+        return ohlcPointsSnapshot;
+    }
+
     @Override
     public Object[] toArray() {
         final List<E> allOhlcPoints = new ArrayList<E>();
-        for (int i = 0; i < ohlcPoints.size(); i++) {
-            allOhlcPoints.add(factory.newCopy(ohlcPoints.get(i)));
+        final List<AggregatedOhlcPoint> snapshot;
+        final AggregatedOhlcPoint inProgress;
+        synchronized (structureLock) {
+            snapshot = maybeRefreshOhlcPointsSnapshot();
+            inProgress = inProgressOhlcPoint;
         }
-        if (inProgressOhlcPoint != null) {
-            allOhlcPoints.add(factory.newCopy(inProgressOhlcPoint));
+        for (int i = 0; i < snapshot.size(); i++) {
+            allOhlcPoints.add(factory.newCopy(snapshot.get(i)));
+        }
+        if (inProgress != null) {
+            allOhlcPoints.add(factory.newCopy(inProgress));
         }
         return allOhlcPoints.toArray();
     }
@@ -97,22 +139,31 @@ public class AggregatingOhlcPointsCollection<E extends IOhlcPoint> extends APoin
     @Override
     public <T> T[] toArray(final T[] a) {
         final List<E> allOhlcPoints = new ArrayList<E>();
-        for (int i = 0; i < ohlcPoints.size(); i++) {
-            allOhlcPoints.add(factory.newCopy(ohlcPoints.get(i)));
+        final List<AggregatedOhlcPoint> snapshot;
+        final AggregatedOhlcPoint inProgress;
+        synchronized (structureLock) {
+            snapshot = maybeRefreshOhlcPointsSnapshot();
+            inProgress = inProgressOhlcPoint;
         }
-        if (inProgressOhlcPoint != null) {
-            allOhlcPoints.add(factory.newCopy(inProgressOhlcPoint));
+        for (int i = 0; i < snapshot.size(); i++) {
+            allOhlcPoints.add(factory.newCopy(snapshot.get(i)));
+        }
+        if (inProgress != null) {
+            allOhlcPoints.add(factory.newCopy(inProgress));
         }
         return allOhlcPoints.toArray(a);
     }
 
     @Override
     public boolean add(final E e) {
-        aggregateInProgressOhlcPoint(e);
-        if (inProgressOhlcPoint == null) {
-            aggregateOhlcPoints();
+        synchronized (structureLock) {
+            aggregateInProgressOhlcPoint(e);
+            if (inProgressOhlcPoint == null) {
+                aggregateOhlcPoints();
+            }
+            modCount++;
+            return true;
         }
-        return true;
     }
 
     private void aggregateInProgressOhlcPoint(final IOhlcPoint newOhlcPoint) {
@@ -211,8 +262,11 @@ public class AggregatingOhlcPointsCollection<E extends IOhlcPoint> extends APoin
 
     @Override
     public void clear() {
-        ohlcPoints.clear();
-        inProgressOhlcPoint = null;
+        synchronized (structureLock) {
+            ohlcPoints.clear();
+            inProgressOhlcPoint = null;
+            modCount++;
+        }
     }
 
     private static class AggregatedOhlcPoint implements IOhlcPoint {
