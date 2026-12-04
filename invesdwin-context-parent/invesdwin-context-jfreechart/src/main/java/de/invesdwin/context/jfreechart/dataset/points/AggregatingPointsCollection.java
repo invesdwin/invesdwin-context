@@ -1,7 +1,6 @@
 package de.invesdwin.context.jfreechart.dataset.points;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collection;
 import java.util.Iterator;
 import java.util.List;
@@ -9,6 +8,7 @@ import java.util.List;
 import javax.annotation.concurrent.GuardedBy;
 import javax.annotation.concurrent.ThreadSafe;
 
+import de.invesdwin.util.collections.Arrays;
 import de.invesdwin.util.error.FastNoSuchElementException;
 
 /**

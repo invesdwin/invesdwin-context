@@ -1,7 +1,6 @@
 package de.invesdwin.context.jfreechart.dataset.points;
 
 import java.util.ArrayList;
-import java.util.Calendar;
 import java.util.Iterator;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
@@ -26,6 +25,9 @@ import de.invesdwin.util.time.date.FDate;
  */
 @NotThreadSafe
 public class AggregatingPointsCollectionSnapshotReadTest {
+
+    /** 2026-12-04 12:00 UTC as millis - FDate(long) keeps the cell free of a calendar the ruleset rejects. */
+    private static final long BASE_MILLIS = 1764849600000L;
 
     @Test
     public void testOpenIteratorSurvivesTheAggregatorRemovingSquaresBehindIt() {
@@ -146,10 +148,7 @@ public class AggregatingPointsCollectionSnapshotReadTest {
     }
 
     private static Ohlc newOhlc(final int minute, final double price) {
-        final Calendar calendar = Calendar.getInstance();
-        calendar.clear();
-        calendar.set(2026, Calendar.DECEMBER, 4, 12, minute % 60, 0);
-        return new Ohlc(new FDate(calendar.getTime()), price, price + 1, price - 1, price, 10);
+        return new Ohlc(new FDate(BASE_MILLIS + minute * 60000L), price, price + 1, price - 1, price, 10);
     }
 
     @NotThreadSafe
