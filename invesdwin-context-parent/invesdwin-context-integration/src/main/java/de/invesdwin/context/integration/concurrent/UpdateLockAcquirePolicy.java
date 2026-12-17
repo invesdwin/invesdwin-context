@@ -62,16 +62,16 @@ public final class UpdateLockAcquirePolicy {
     private UpdateLockAcquirePolicy() {}
 
     /**
-     * True on a thread that must not queue behind an update: it entered the demand path in non-blocking mode, so it
-     * serves a finite pool that also answers requests.
-     */
-    /**
      * The ceiling for the calling thread's tier, from {@link #REQUEST_TIER} / {@link #UPDATE_TIER}.
      */
     public static Duration getAcquireTimeout() {
         return isRequestTier() ? REQUEST_TIER : UPDATE_TIER;
     }
 
+    /**
+     * True on a thread that must not queue behind an update: it entered the demand path in non-blocking mode, so it
+     * serves a finite pool that also answers requests.
+     */
     public static boolean isRequestTier() {
         return FinancialdataThreads.isThreadBlockingUpdateCacheDisabled();
     }
