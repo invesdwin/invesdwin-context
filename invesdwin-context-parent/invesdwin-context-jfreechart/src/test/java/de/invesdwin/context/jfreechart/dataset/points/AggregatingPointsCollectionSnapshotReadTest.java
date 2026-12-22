@@ -19,11 +19,9 @@ import de.invesdwin.util.time.date.FDate;
  * aggregator removes merged squares from the same list.
  * <p>
  * Before the snapshot read, an open iterator observed that structural change. The house
- * {@code ArrayListCloseableIterable} used to walk the ArrayList backing array through Unsafe with the size read once
- * at iterator creation and no fail-fast, so a removal left a null in the vacated tail slot and the reader received the
- * NullPointerException measured ten times per live IB demo run on 2026-12-04; its indexed ListCloseableIterator now
- * fails loudly on a shrunk captured range instead of handing back a stale slot, which is why this collection still
- * takes the snapshot rather than relying on live-list iteration.
+ * {@code ArrayListCloseableIterable} walks the ArrayList's backing array through Unsafe with the size read once at
+ * iterator creation and no fail-fast at all, so a removal leaves a null in the vacated tail slot and the reader gets
+ * the NullPointerException measured ten times per live IB demo run on 2026-12-04.
  */
 @NotThreadSafe
 public class AggregatingPointsCollectionSnapshotReadTest {
