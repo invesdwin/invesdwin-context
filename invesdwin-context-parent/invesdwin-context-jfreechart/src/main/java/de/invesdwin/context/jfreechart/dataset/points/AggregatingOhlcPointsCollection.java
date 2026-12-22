@@ -16,7 +16,8 @@ import de.invesdwin.util.time.date.FDates;
  * Same snapshot-read contract as {@link AggregatingPointsCollection}: aggregation removes from {@code ohlcPoints}
  * while a chart consumer iterates the same instance from another thread, so every read takes the structure under
  * {@link #structureLock} and walks a copy afterwards. The house {@code LockedArrayListCloseableIterable} only holds
- * its lock while an iterator is *created*, which still leaves a slow reader walking a mutated backing array.
+ * its lock while an iterator is created, leaving a slow reader walking the live list whose indices can shift under a
+ * concurrent removal.
  */
 @ThreadSafe
 public class AggregatingOhlcPointsCollection<E extends IOhlcPoint> extends APointsCollection<E> {
