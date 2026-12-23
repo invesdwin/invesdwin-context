@@ -75,7 +75,8 @@ public final class FileChannelRegistry {
             // register first, and lower numerical values (high priority) register last to override conflicts.
             providers.sort(Comparator.comparingInt(IFileChannelFactoryProvider::getPriority).reversed());
 
-            for (final IFileChannelFactoryProvider provider : providers) {
+            for (int elementIndex = 0; elementIndex < providers.size(); elementIndex++) {
+                final IFileChannelFactoryProvider provider = providers.get(elementIndex);
                 final Collection<IFileChannelFactory> providerFactories = provider.newFactories();
                 if (providerFactories != null) {
                     for (final IFileChannelFactory factory : providerFactories) {
