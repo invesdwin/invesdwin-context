@@ -78,7 +78,8 @@ public final class PersistentMapCloseManager {
                 cachesCopy.add(registeredCache);
             }
         }
-        for (final APersistentMap<?, ?> cache : cachesCopy) {
+        for (int elementIndex = 0; elementIndex < cachesCopy.size(); elementIndex++) {
+            final APersistentMap<?, ?> cache = cachesCopy.get(elementIndex);
             cache.close();
         }
     }
