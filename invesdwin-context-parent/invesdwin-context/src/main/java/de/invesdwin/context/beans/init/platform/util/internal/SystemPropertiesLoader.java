@@ -63,7 +63,8 @@ public final class SystemPropertiesLoader {
                         userPropertiesPattern);
             }
             logOverridePropertiesBeingLoaded(overrideProperties, overridePropertiesNames);
-            for (final Resource p : overrideProperties) {
+            for (int elementIndex = 0; elementIndex < overrideProperties.size(); elementIndex++) {
+                final Resource p = overrideProperties.get(elementIndex);
                 SystemProperties.setSystemProperties(p, true);
             }
         } catch (final IOException e) {

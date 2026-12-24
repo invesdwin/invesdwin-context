@@ -163,7 +163,8 @@ public class TestContextLoader implements ContextLoader {
                 newLocations.add(PositionedResource.of(fsResource, null));
             }
             final List<String> locationStrings = new ArrayList<String>();
-            for (final Resource resource : newLocations) {
+            for (int elementIndex = 0; elementIndex < newLocations.size(); elementIndex++) {
+                final Resource resource = newLocations.get(elementIndex);
                 final String resourceString = resource.getURI().toString();
                 locationStrings.add(resourceString);
             }
